@@ -51,8 +51,8 @@ def test_init():
     assert schema.class_name_uid_map == {}
 
 def test_lookup_class_name_from_uid(ocsf_schema):
-    assert ocsf_schema.lookup_class_name_from_uid(1001) == "Authentication"
-    assert ocsf_schema.class_name_uid_map[1001] == "Authentication"
+    assert ocsf_schema.lookup_class_name_from_uid(1001) == "authentication"
+    assert ocsf_schema.class_name_uid_map[1001] == "authentication"
     with pytest.raises(ValueError, match="No class found for uid 999"):
         ocsf_schema.lookup_class_name_from_uid(999)
 

@@ -25,8 +25,9 @@ class OcsfJsonSchema:
 
     def lookup_class_name_from_uid(self, class_uid: int) -> str:
         if len(self.class_name_uid_map) == 0:
-            for cls in self.schema['classes'].values():
-                self.class_name_uid_map[cls['uid']] = cls['name']
+            # We use the key, not cls['name'], as only the key includes the extension. e.g. win/registry_key_query
+            for class_name, cls in self.schema['classes'].items():
+                self.class_name_uid_map[cls['uid']] = class_name
 
         if class_uid in self.class_name_uid_map:
             return self.class_name_uid_map[class_uid]
@@ -39,8 +40,8 @@ class OcsfJsonSchema:
         parsed_url = urlparse(uri)
         path_parts = parsed_url.path.strip('/').split('/')
 
-        # Validate URI format
-        if len(path_parts) != 4:
+        # Validate URI format. Extension names contain a slash, so there can be more than 4 parts.
+        if len(path_parts) < 4:
             raise ValueError(f"Invalid schema URI: {uri}. Expected format is: "
                              "https://schema.ocsf.io/schema/<version>/<classes|objects>/<name>?profiles=<profiles>")
 

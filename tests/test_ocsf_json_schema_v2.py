@@ -67,7 +67,7 @@ def test_types_from_dictionary(ocsf_schema_v2):
 
 
 def test_lookup_class_name_from_uid(ocsf_schema_v2):
-    assert ocsf_schema_v2.lookup_class_name_from_uid(1001) == "Authentication"
+    assert ocsf_schema_v2.lookup_class_name_from_uid(1001) == "authentication"
     with pytest.raises(ValueError, match="No class found for uid 999"):
         ocsf_schema_v2.lookup_class_name_from_uid(999)
 

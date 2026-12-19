@@ -137,3 +137,32 @@ def test_nested_constraints(version, class_name, valid_device, invalid_device):
     assert failures({"device": valid_device}) == []
     assert failures({"device": invalid_device}) == ["anyOf"]
     assert failures({}) == ["anyOf"]
+
+
+@pytest.mark.parametrize("version", sorted(get_packaged_versions()))
+def test_lookup_every_class_by_uid(version):
+    """The name returned for a uid must be usable to fetch the class, including for extensions."""
+    data = get_ocsf_schema(version)
+    ocsf_schema = OcsfJsonSchema(data)
+
+    for name, cls in data["classes"].items():
+        assert ocsf_schema.lookup_class_name_from_uid(cls["uid"]) == name
+
+
+@pytest.mark.parametrize("version", sorted(get_packaged_versions()))
+def test_generated_uris_resolve(version):
+    """Every $id and $ref we generate must be accepted by get_schema_from_uri, including for extensions."""
+    data = get_ocsf_schema(version)
+    ocsf_schema = OcsfJsonSchema(data)
+
+    json_schemas = [ocsf_schema.get_class_schema(name, cls.get("profiles") or []) for name, cls in data["classes"].items()]
+    json_schemas += [ocsf_schema.get_object_schema(name, obj.get("profiles") or []) for name, obj in data["objects"].items()]
+
+    refs = set()
+    for json_schema in json_schemas:
+        assert ocsf_schema.get_schema_from_uri(json_schema["$id"]) == json_schema
+        for attribute in json_schema["properties"].values():
+            refs.add(attribute.get("$ref") or attribute.get("items", {}).get("$ref"))
+
+    for ref in refs - {None}:
+        assert ocsf_schema.get_schema_from_uri(ref)["$id"] == ref

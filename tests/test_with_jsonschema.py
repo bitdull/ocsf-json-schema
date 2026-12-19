@@ -1,7 +1,7 @@
 import pytest
 import json
 import uuid
-from ocsf_json_schema import OcsfJsonSchema, get_ocsf_schema
+from ocsf_json_schema import OcsfJsonSchema, get_ocsf_schema, get_packaged_versions
 from ocsf_json_schema.embedded import OcsfJsonSchemaEmbedded
 from jsonschema import Draft202012Validator, exceptions
 
@@ -111,3 +111,29 @@ def test_object_name_from_uri_embedded(version):
                     json.dump(json_schema, f, indent=4, ensure_ascii=False)
                 print(f"Error output to: {filename}")
             raise e
+
+
+@pytest.mark.parametrize("version", sorted(get_packaged_versions()))
+@pytest.mark.parametrize("class_name, valid_device, invalid_device", [
+    ("patch_state", {"hostname": "host-1", "os": {"version": "14.1"}}, {"hostname": "host-1", "os": {}}),
+    ("evidence_info", {"hostname": "host-1"}, {"uid": "abc"}),
+])
+def test_nested_constraints(version, class_name, valid_device, invalid_device):
+    """Constraints on nested attributes (e.g. device.os.version) must be satisfiable, and enforced."""
+    data = get_ocsf_schema(version)
+
+    # Not every version has these classes, or defines nested constraints on them.
+    constraints = data["classes"].get(class_name, {}).get("constraints") or {}
+    if not any("." in path for path in constraints.get("at_least_one", [])):
+        pytest.skip(f"{class_name} has no nested constraints in {version}")
+
+    json_schema = OcsfJsonSchemaEmbedded(data).get_class_schema(class_name)
+    validator = Draft202012Validator(json_schema)
+
+    # Events are partial, so we only look at errors about the constraint, or about attributes not being allowed.
+    def failures(event):
+        return [e.validator for e in validator.iter_errors(event) if e.validator in {"anyOf", "additionalProperties"}]
+
+    assert failures({"device": valid_device}) == []
+    assert failures({"device": invalid_device}) == ["anyOf"]
+    assert failures({}) == ["anyOf"]

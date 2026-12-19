@@ -131,13 +131,28 @@ class OcsfJsonSchema:
 
             constraints = data.get('constraints', {})
             if at_least_one := constraints.get('at_least_one'):
-                json_schema["anyOf"] = [{"required": [field]} for field in at_least_one]
+                json_schema["anyOf"] = [self._generate_required_path(field) for field in at_least_one]
 
             if just_one := constraints.get('just_one'):
-                json_schema["oneOf"] = [{"required": [field]} for field in just_one]
+                json_schema["oneOf"] = [self._generate_required_path(field) for field in just_one]
 
             if len(constraints) > 0 and not ('just_one' in constraints or 'at_least_one' in constraints):
                 raise NotImplementedError("Not constraints implemented yet: " + ", ".join(constraints.keys()))
+
+        return json_schema
+
+    @staticmethod
+    def _generate_required_path(path: str) -> dict:
+        """
+        Generate a schema requiring the attribute at the given path to be present.
+
+        Constraints can reference nested attributes using dots. e.g. 'device.os.version'.
+        """
+        *parents, attribute = path.split('.')
+
+        json_schema = {"required": [attribute]}
+        for parent in reversed(parents):
+            json_schema = {"required": [parent], "properties": {parent: json_schema}}
 
         return json_schema
 

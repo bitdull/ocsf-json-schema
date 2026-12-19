@@ -235,3 +235,16 @@ def test_generate_type_constraints_all_variations(ocsf_schema):
         version_schema = OcsfJsonSchema({**SAMPLE_SCHEMA, "version": version})
         result = version_schema._generate_type_constraints("ip_t", "string", {"type": "string_t", "regex": "invalid"}, None)
         assert result["pattern"].startswith(r"((^\s*((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])")
+
+
+def test_generate_required_path(ocsf_schema):
+    assert ocsf_schema._generate_required_path("name") == {"required": ["name"]}
+    assert ocsf_schema._generate_required_path("device.os.version") == {
+        "required": ["device"],
+        "properties": {
+            "device": {
+                "required": ["os"],
+                "properties": {"os": {"required": ["version"]}},
+            }
+        },
+    }

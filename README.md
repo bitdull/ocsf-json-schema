@@ -11,7 +11,7 @@ be used for validating instances of events that follow the Open Cybersecurity Sc
 
 ## Project Goal
 
-The goal of this project is to generate OCSF JSON Schema files locally using Python, eliminating the need to download them from [schema.ocsf.io](https://schema.ocsf.io). Given the large number of possible variations across OCSF versions, classes, objects, and profiles, this approach provides a more efficient way to validate events—especially when dealing with diverse inputs. It also reduces reliance on external servers, making validation both faster and more sustainable.
+The goal of this project is to generate OCSF JSON Schema files locally using Python, eliminating the need to download them from [schema.ocsf.io](https://schema.ocsf.io). Given the large number of possible variations across OCSF versions, classes, objects, and profiles, this approach provides a more efficient way to validate events—especially when dealing with diverse inputs. It is particularly useful in air-gapped environments, where schemas must be generated and events validated without access to external servers.
 
 OCSF JSON Schemas are complex, consisting of numerous interrelated classes and objects spanning multiple schema versions. Additionally, the structure must adapt based on the selected OCSF profiles. This tool generates schemas that closely align with those from [schema.ocsf.io](https://schema.ocsf.io) but introduces key differences:
 
@@ -19,10 +19,9 @@ OCSF JSON Schemas are complex, consisting of numerous interrelated classes and o
 - **Extended Features**: We add support for the `deprecated` flag, as well as the `at_least_one` and `just_one` constraints.  
 - **Absolute `$id` References**: Classes and objects are assigned absolute `$id` values corresponding to their canonical URIs on `schema.ocsf.io`, ensuring consistency.  
 
-## OCSF Version
-The following OCSF versions are packaged for convenience in [ocsf_json_schema/ocsf/](ocsf_json_schema/ocsf/). Please also see 
-the [README](src/ocsf_json_schema/ocsf/README.md) for details on generating the Pickle version of the schema files, which 
-can give a slight performance boost.
+## OCSF Versions
+
+The following OCSF versions are packaged for convenience in [src/ocsf_json_schema/ocsf/](src/ocsf_json_schema/ocsf/).
 
 - 1.0.0
 - 1.0.0-rc.2
@@ -38,7 +37,20 @@ can give a slight performance boost.
 - 1.9.0
 - 1.10.0
 
+You can list the locally available versions programmatically:
+
+```python
+from ocsf_json_schema import get_packaged_versions
+
+print(sorted(get_packaged_versions()))
+```
+
 You can also [bring your own schema](#bring-your-own-schema) if required or desired.
+
+The [schema files README](src/ocsf_json_schema/ocsf/README.md) describes how to generate optional Pickle files for a slight performance boost.
+
+> [!WARNING]
+> If a matching Pickle file exists, `get_ocsf_schema()` loads it in preference to JSON. Unpickling an untrusted file can execute arbitrary code. Only use Pickle files you have generated yourself from trusted schema data, and keep the schema directory trusted. Use trusted version identifiers, rather than passing unvalidated input to `get_ocsf_schema()`.
 
 ## Installation
 
@@ -78,8 +90,25 @@ json_schema = ocsf_schema.get_class_schema(
 print(json.dumps(json_schema, indent=2))
 ```
 
-If you don't want objects embedded, i.e. you want the schema only for the class itself, you can 
-use the `OcsfJsonSchema` rather than `OcsfJsonSchemaEmbedded`.
+If you don't want objects embedded, i.e. you want the schema only for the class itself, you can
+use `OcsfJsonSchema` rather than `OcsfJsonSchemaEmbedded`. Non-embedded schemas contain references to other OCSF objects;
+an offline validator must resolve those references locally. Use `OcsfJsonSchemaEmbedded` to include the referenced
+objects within a single schema for offline validation.
+
+### Lookup extension classes
+
+Extension class names include the extension prefix. For example, OCSF 1.10.0 includes the Windows registry key query class:
+
+```python
+from ocsf_json_schema import get_ocsf_schema, OcsfJsonSchemaEmbedded
+
+ocsf_schema = OcsfJsonSchemaEmbedded(get_ocsf_schema(version='1.10.0'))
+
+class_name = ocsf_schema.lookup_class_name_from_uid(class_uid=205004)
+assert class_name == 'win/registry_key_query'
+
+json_schema = ocsf_schema.get_class_schema(class_name=class_name)
+```
 
 ### Lookup object schemas
 
@@ -111,7 +140,7 @@ use the `OcsfJsonSchema` rather than `OcsfJsonSchemaEmbedded`.
 
 ### Lookup class or object schemas by their URI
 
-Absolute OCSF schema URIs look like:
+Absolute OCSF schema URIs can be used to look up schemas locally; this method does not make network requests. For example:
 - https://schema.ocsf.io/schema/1.4.0/classes/authentication?profiles=cloud,datetime
 - https://schema.ocsf.io/schema/1.4.0/objects/metadata?profiles=cloud,datetime
 
@@ -140,19 +169,20 @@ print(json.dumps(json_schema, indent=2))
 
 ## Bring your own schema
 
-If you want to use a version of the OCSF schema that's not packaged (`-dev` instances, for example), then you can 
-being your own schema.
+If you want to use a version of the OCSF schema that's not packaged (`-dev` instances, for example), then you can
+bring your own schema.
 
 For example, download the dev schema:
 ```shell
 curl -o 1.11.0-dev.json https://schema.ocsf.io/1.11.0-dev/export/v2/schema
 ```
-Then
+Then load the downloaded schema locally:
+
 ```python
 import json
-from ocsf_json_schema import get_ocsf_schema, OcsfJsonSchemaEmbedded
+from ocsf_json_schema import OcsfJsonSchemaEmbedded
 
-with open("1.11.0-dev.json", 'r') as file:
+with open("1.11.0-dev.json", 'r', encoding='utf-8') as file:
     schema_from_file = json.load(file)
 
 # Loads the version of the OCSF Schema from the above file.
@@ -177,7 +207,11 @@ print(json.dumps(json_schema, indent=2))
 > The validation process itself is outside the scope of this project, but here's an example of how you _could_ do it.
 > `jsonschema` isn't a dependency of `ocsf-json-schema`, so you'll need to install it yourself if you wish to use it.
 
-The generated JSON Schema files can be used with any JSON validator that supports 2020-12. Python's `jsonschema`, for example.
+The generated JSON Schema files can be used with any JSON validator that supports Draft 2020-12, such as Python's `jsonschema`:
+
+```shell
+pip install jsonschema
+```
 
 Assuming you have an instance of a OCSF event in the file `authentication.log.json`:
 ```python
@@ -194,42 +228,42 @@ json_schema = ocsf_schema.get_class_schema(
     class_name='authentication', profiles=['cloud', 'datetime']
 )
 
-with open("authentication.log.json", 'r') as file:
+with open("authentication.log.json", 'r', encoding='utf-8') as file:
     log_file = json.load(file)
 
 try:
-    # An exception is raised if the log file's schema is not as expected.
     validate(instance=log_file, schema=json_schema)
-    print("Log's schema is valid.")
+    print("Log is valid.")
+except exceptions.ValidationError as e:
+    print(f"Log is invalid: {e.message}")
 except exceptions.SchemaError as e:
-    print(f"Log's schema is invalid: {e}")
+    print(f"JSON Schema is invalid: {e.message}")
 ```
 
 ### Notes on validation
 
-- `null` values are not supported and, if present, will likely result in the validation failing. If a value is `null`, the key/value pair should be removed before validation. This aligns with the JSON Schema files from [schema.ocsf.io](https://schema.ocsf.io).
+- Most OCSF attribute types do not permit `null`, although `json_t` explicitly supports it. Omit optional attributes when no value is available rather than setting them to `null`, unless the schema permits it. Required attributes still need valid values.
 - If you are validating a file that was previously parquet, be careful of fields that should be a dictionary, but may have been converted to a list of tuples. The validator will expect these fields to be a dictionary. This will most likely occur for fields of type `object`. For example, `unmapped`.
 
 ## Development
 
-Install the dev dependencies (`pytest`, `pytest-cov` & `jsonschema`) with:
-```shell
-pip install -e '.[dev]'
-```
+Install Hatch and run the tests from the repository root. Hatch creates the development environment and installs the dependencies defined in `pyproject.toml`.
 
-Tests can be run with:
 ```shell
-pytest
+pip install hatch
+hatch run dev:pytest
 ```
 
 ## Build
 
-This repo can be built as a package with the following.
+Build the source distribution and wheel with Hatch, as used by the release workflow:
+
 ```shell
-pip install build
-rm ocsf_json_schema/ocsf/*.pkl
-python -m build
+hatch build
 ```
 
-# Licence
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Licence
+
+The library is licensed under the MIT License - see [LICENSE](LICENSE).
+
+The bundled OCSF schema data is licensed under the Apache License, Version 2.0 - see [LICENSE.txt](src/ocsf_json_schema/ocsf/LICENSE.txt).

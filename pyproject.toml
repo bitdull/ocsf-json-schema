@@ -13,6 +13,10 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []  # No dependencies for normal use
 
+[project.urls]
+Repository = "https://github.com/bitdull/ocsf-json-schema"
+Issues = "https://github.com/bitdull/ocsf-json-schema/issues"
+
 [tool.hatch.version]
 path = "src/ocsf_json_schema/__about__.py"
 

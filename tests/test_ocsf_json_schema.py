@@ -236,6 +236,17 @@ def test_generate_type_constraints_all_variations(ocsf_schema):
         result = version_schema._generate_type_constraints("ip_t", "string", {"type": "string_t", "regex": "invalid"}, None)
         assert result["pattern"].startswith(r"((^\s*((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])")
 
+    # Test datetime_t fix for early versions
+    for version in ["1.0.0-rc.2", "1.0.0-rc.3", "1.0.0"]:
+        version_schema = OcsfJsonSchema({**SAMPLE_SCHEMA, "version": version})
+        result = version_schema._generate_type_constraints("datetime_t", "string", {"type": "string_t", "regex": "invalid"}, None)
+        assert result["pattern"] == r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(Z|[\+-]\d{2}:\d{2})?$"
+
+    # Other versions keep the regex from their schema
+    later_schema = OcsfJsonSchema({**SAMPLE_SCHEMA, "version": "1.1.0"})
+    result = later_schema._generate_type_constraints("datetime_t", "string", {"type": "string_t", "regex": "original"}, None)
+    assert result["pattern"] == "original"
+
 
 def test_generate_required_path(ocsf_schema):
     assert ocsf_schema._generate_required_path("name") == {"required": ["name"]}

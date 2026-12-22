@@ -166,3 +166,16 @@ def test_generated_uris_resolve(version):
 
     for ref in refs - {None}:
         assert ocsf_schema.get_schema_from_uri(ref)["$id"] == ref
+
+
+@pytest.mark.parametrize("version", sorted(get_packaged_versions()))
+def test_datetime_t(version):
+    """Valid RFC 3339 datetimes must be accepted, in every version."""
+    ocsf_schema = OcsfJsonSchema(get_ocsf_schema(version))
+    validator = Draft202012Validator(ocsf_schema._generate_attribute({"type": "datetime_t"}, "%s"))
+
+    for value in ["2024-01-01T12:34:56Z", "2024-01-01T12:34:56.789Z", "2024-01-01T12:34:56+01:00", "2024-01-01T12:34:56"]:
+        assert validator.is_valid(value), value
+
+    for value in ["2024-01-01", "12:34:56", "not a datetime"]:
+        assert not validator.is_valid(value), value

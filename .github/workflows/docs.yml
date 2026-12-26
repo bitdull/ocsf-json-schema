@@ -43,7 +43,7 @@ jobs:
 
       - name: Upload Pages artifact
         if: github.repository == 'bitdull/ocsf-json-schema' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs/_build/html
 
@@ -61,4 +61,4 @@ jobs:
     steps:
       - name: Deploy documentation
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

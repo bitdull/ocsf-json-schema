@@ -12,7 +12,7 @@ for the Open Cybersecurity Schema Framework (OCSF) locally in Python.
 [OCSF](https://schema.ocsf.io/)
 
 OCSF JSON Schema requires Python 3.10 or later and has no runtime
-dependencies. It includes twelve OCSF schema exports, from 1.0.0-rc.2
+dependencies. It includes thirteen OCSF schema exports, from 1.0.0-rc.2
 to 1.10.0, and can also load your own export.
 
 ## Design

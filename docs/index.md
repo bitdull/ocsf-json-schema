@@ -8,7 +8,7 @@ into [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12) for a
 particular event class or object.
 
 Generate a self-contained schema for offline validation, or generate individual
-schemas with references to other OCSF objects. Twelve OCSF versions are bundled,
+schemas with references to other OCSF objects. Thirteen OCSF versions are bundled,
 including 1.10.0. No runtime dependencies or access to the OCSF schema server
 are required for generation.
 

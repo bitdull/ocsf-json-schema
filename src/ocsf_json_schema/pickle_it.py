@@ -6,6 +6,12 @@ from pathlib import Path
 
 
 def pickle_it():
+    """Convert local bundled JSON exports into optional Pickle files.
+
+    Writes or replaces a matching .pkl file for every .json file in the
+    package schema directory, and prints a success or error message for each.
+    Only use with trusted schema data.
+    """
     # Get directory of this script
     script_dir = Path(__file__).parent
 

@@ -14,14 +14,15 @@ requires-python = ">=3.10"
 dependencies = []  # No dependencies for normal use
 
 [project.urls]
+Documentation = "https://docs.bitdull.org/ocsf-json-schema/"
 Repository = "https://github.com/bitdull/ocsf-json-schema"
 Issues = "https://github.com/bitdull/ocsf-json-schema/issues"
 
 [tool.hatch.version]
 path = "src/ocsf_json_schema/__about__.py"
 
-[tool.hatch.envs.dev]
-dependencies = [
+[dependency-groups]
+dev = [
     "ruff",
     "pytest",
     "pytest-mock",
@@ -29,6 +30,10 @@ dependencies = [
     "pytest-xdist",
     "jsonschema",
 ]
+
+[tool.hatch.envs.dev]
+dependency-groups = ["dev"]
+
 [tool.hatch.envs.dev.scripts]
 fmt = [
     "ruff check --select I --fix .",
@@ -37,6 +42,15 @@ fmt = [
 listbuild = [
     "tar -tzf dist/*.tar.gz",
     "unzip -l dist/*.whl"
+]
+
+[tool.hatch.envs.docs]
+python = "3.13"
+dependencies = [
+    "sphinx>=9.1,<10",
+    "myst-parser>=4,<6",
+    "furo>=2025.7.19",
+    "jsonschema>=4.18",
 ]
 
 [tool.hatch.build.targets.sdist]

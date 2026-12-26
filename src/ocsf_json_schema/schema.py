@@ -2,7 +2,11 @@ from urllib.parse import urlparse, parse_qs
 
 
 class OcsfJsonSchema:
-    """Class to manage OCSF JSON schema operations."""
+    """Generate JSON Schema for classes and objects with absolute object references.
+
+    :param json_schema: A full OCSF schema export (v1 or v2) as a dictionary,
+        not a generated JSON Schema document.
+    """
 
     OCSF_SCHEMA_PREFIX = "https://schema.ocsf.io"  # Base URI for OCSF schemas
     JSON_SCHEMA_VERSION = "https://json-schema.org/draft/2020-12/schema"  # JSON Schema version
@@ -11,7 +15,7 @@ class OcsfJsonSchema:
     # Public
 
     def __init__(self, json_schema: dict):
-        """Initialize with a JSON schema dictionary."""
+        """Initialise from a full OCSF schema export."""
         self.schema = json_schema
         self.version = json_schema.get("version")
         self.class_name_uid_map: dict[int, str] = {}
@@ -24,6 +28,10 @@ class OcsfJsonSchema:
         return self.schema['types']
 
     def lookup_class_name_from_uid(self, class_uid: int) -> str:
+        """Return the class name for an OCSF class UID, including any extension prefix.
+
+        Raises ValueError if the UID is not defined in the loaded OCSF version.
+        """
         if len(self.class_name_uid_map) == 0:
             # We use the key, not cls['name'], as only the key includes the extension. e.g. win/registry_key_query
             for class_name, cls in self.schema['classes'].items():
@@ -35,7 +43,15 @@ class OcsfJsonSchema:
         raise ValueError(f"No class found for uid {class_uid}")
 
     def get_schema_from_uri(self, uri: str) -> dict:
-        """Retrieve a schema from a URI."""
+        """Generate a class or object schema from an OCSF schema URI.
+
+        The URI's version must match the loaded export. The optional
+        profiles query parameter selects comma-separated profile names.
+        This is a local lookup and does not make HTTP requests.
+
+        Raises ValueError for an invalid path structure, mismatched version,
+        unsupported lookup type or unknown class or object name.
+        """
         uri = uri.lower()
         parsed_url = urlparse(uri)
         path_parts = parsed_url.path.strip('/').split('/')
@@ -71,7 +87,12 @@ class OcsfJsonSchema:
                 raise ValueError(f"Invalid schema URI: {uri}. Expects lookup for classes or objects.")
 
     def get_class_schema(self, class_name: str, profiles: list[str] = []) -> dict:
-        """Generate JSON schema for a class with optional profiles."""
+        """Return the JSON Schema dictionary for an OCSF event class.
+
+        :param class_name: OCSF class name, including its extension prefix if applicable.
+        :param profiles: Lower-case OCSF profile names to apply. Defaults to no profiles.
+        :raises ValueError: If the class name is not defined.
+        """
         class_name = class_name.lower()
 
         class_dict: dict | None = self.schema.get("classes", {}).get(class_name, None)
@@ -83,7 +104,12 @@ class OcsfJsonSchema:
         return self._generate_schema(schema_id, class_dict, profiles)
 
     def get_object_schema(self, object_name: str, profiles: list[str] = []) -> dict:
-        """Generate JSON schema for an object with optional profiles."""
+        """Return the JSON Schema dictionary for an OCSF object.
+
+        :param object_name: OCSF object name, including its extension prefix if applicable.
+        :param profiles: Lower-case OCSF profile names to apply. Defaults to no profiles.
+        :raises ValueError: If the object name is not defined.
+        """
         object_name = object_name.lower()
 
         object_data: dict | None = self.schema.get("objects", {}).get(object_name, None)

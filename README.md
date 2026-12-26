@@ -1,4 +1,4 @@
-[![Tests](https://github.com/bitdull/ocsf-json-schema/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/bitdull/ocsf-json-schema/actions/workflows/main.yml)
+[![Tests](https://github.com/bitdull/ocsf-json-schema/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/bitdull/ocsf-json-schema/actions/workflows/publish.yml)
 ![Coverage Badge](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/nsmithuk/824252bf9b4b86bcfc3957470772da20/raw/ocsf-json-schema.json)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/ocsf-json-schema?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/ocsf-json-schema)
 
@@ -46,16 +46,23 @@ Install Hatch and run the tests from the repository root. Hatch creates the
 development environment and installs the dependencies in `pyproject.toml`.
 
 ```shell
-pip install hatch
+pip install "hatch>=1.16"
 hatch run dev:pytest
 ```
 
-Build the source distribution and wheel with Hatch, as used by the release
-workflow:
+Build the source distribution and wheel with UV, as used by the release
+workflow (Hatchling remains the build backend):
 
 ```shell
-hatch build
+uv build --no-sources
 ```
+
+The Test and publish workflow builds the package once, checks its metadata
+and tests the built wheel on all supported Python versions. Push a tag equal
+to the version in `src/ocsf_json_schema/__about__.py` (without a `v` prefix)
+to publish the tested distributions to PyPI using Trusted Publishing. The
+release job uses the `pypi` GitHub environment and does not require a PyPI
+API token.
 
 The [bundled schema data README](src/ocsf_json_schema/ocsf/README.md) explains
 how to update the local OCSF exports and generate optional Pickle files.

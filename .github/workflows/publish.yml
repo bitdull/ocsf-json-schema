@@ -1,0 +1,142 @@
+# Build distributions once, test the wheel, then publish the tested distributions.
+name: Test and publish
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["[0-9]*.[0-9]*.[0-9]*"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Check that tag matches package version
+        if: github.ref_type == 'tag'
+        run: |
+          FILE_VERSION="$(python -c 'from runpy import run_path; print(run_path("src/ocsf_json_schema/__about__.py")["__version__"])')"
+          if [ "$GITHUB_REF_NAME" != "$FILE_VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $FILE_VERSION"
+            exit 1
+          fi
+
+      - name: Build distributions
+        run: uv build --no-sources
+
+      - name: Check package metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist/
+
+      - name: Install development dependencies and built wheel
+        run: |
+          uv sync --no-install-project
+          uv pip install --no-deps dist/*.whl
+          uv run --no-sync python -c "import ocsf_json_schema; assert 'site-packages' in ocsf_json_schema.__file__, 'not testing the wheel'"
+
+      - name: Test with pytest
+        run: uv run --no-sync pytest -n auto --cov --cov-report=term --cov-report=json -vv
+
+      - name: Upload release coverage
+        if: github.ref_type == 'tag' && matrix.python-version == '3.15'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.ref_type == 'tag' && github.repository == 'bitdull/ocsf-json-schema'
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ocsf-json-schema/
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download tested distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  # The coverage badge uses its own credentials, not the PyPI OIDC identity.
+  coverage-badge:
+    if: github.ref_type == 'tag' && github.repository == 'bitdull/ocsf-json-schema'
+    needs: [test, publish]
+    runs-on: ubuntu-latest
+    permissions: {}
+
+    steps:
+      - name: Download coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage/
+
+      - name: Extract coverage
+        id: get_coverage
+        run: |
+          COVERAGE=$(jq -er '.totals.percent_covered | floor' coverage/coverage.json)
+          echo "coverage=$COVERAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Create coverage badge
+        uses: schneegans/dynamic-badges-action@v1.9.0
+        with:
+          auth: ${{ secrets.GIST_SECRET }}
+          gistID: 824252bf9b4b86bcfc3957470772da20
+          filename: ocsf-json-schema.json
+          label: Coverage
+          message: "${{ steps.get_coverage.outputs.coverage }}%"
+          color: green

@@ -11,3 +11,5 @@ __pycache__
 /coverage.json
 /CLAUDE.md
 /docs/_build/
+/uv.lock
+/.venv/

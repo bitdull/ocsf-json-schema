@@ -21,8 +21,8 @@ Issues = "https://github.com/bitdull/ocsf-json-schema/issues"
 [tool.hatch.version]
 path = "src/ocsf_json_schema/__about__.py"
 
-[tool.hatch.envs.dev]
-dependencies = [
+[dependency-groups]
+dev = [
     "ruff",
     "pytest",
     "pytest-mock",
@@ -30,6 +30,10 @@ dependencies = [
     "pytest-xdist",
     "jsonschema",
 ]
+
+[tool.hatch.envs.dev]
+dependency-groups = ["dev"]
+
 [tool.hatch.envs.dev.scripts]
 fmt = [
     "ruff check --select I --fix .",

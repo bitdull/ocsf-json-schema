@@ -10,3 +10,4 @@ __pycache__
 /htmlcov
 /coverage.json
 /CLAUDE.md
+/docs/_build/

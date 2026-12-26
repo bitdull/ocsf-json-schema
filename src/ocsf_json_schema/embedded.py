@@ -4,31 +4,54 @@ from urllib.parse import urlparse, parse_qs
 
 
 class OcsfJsonSchemaEmbedded:
-    """Class to manage embedded OCSF JSON schemas, resolving object references internally."""
+    """Generate self-contained JSON Schema with referenced objects embedded in $defs.
+
+    :param schema: A full OCSF schema export dictionary or an existing
+        OcsfJsonSchema instance.
+    """
 
     # --------------------------------------------------------------
     # Public
 
     def __init__(self, schema: OcsfJsonSchema | dict):
-        """Initialize with a schema object or dictionary."""
+        """Initialise from an OCSF export or existing generator."""
         if isinstance(schema, OcsfJsonSchema):
             self.schema = schema
         else:
             self.schema = OcsfJsonSchema(schema)  # Convert dict to OcsfJsonSchema instance
 
     def lookup_class_name_from_uid(self, class_uid: int) -> str:
+        """Return the class name for an OCSF class UID, including any extension prefix.
+
+        Raises ValueError if the UID is not defined in the loaded OCSF version.
+        """
         return self.schema.lookup_class_name_from_uid(class_uid)
 
     def get_schema_from_uri(self, uri: str) -> dict:
-        """Retrieve and embed schema from a given URI."""
+        """Generate a self-contained class or object schema from an OCSF schema URI.
+
+        The URI's version must match the loaded export. The optional
+        profiles query parameter selects comma-separated profile names.
+        All referenced objects are resolved locally.
+        """
         return self._embed_objects(self.schema.get_schema_from_uri(uri))
 
     def get_class_schema(self, class_name: str, profiles: list[str] = []) -> dict:
-        """Generate and embed JSON schema for a class with optional profiles."""
+        """Return a self-contained JSON Schema dictionary for an OCSF event class.
+
+        :param class_name: OCSF class name, including its extension prefix if applicable.
+        :param profiles: Lower-case OCSF profile names to apply. Defaults to no profiles.
+        :raises ValueError: If the class name is not defined.
+        """
         return self._embed_objects(self.schema.get_class_schema(class_name, profiles))
 
     def get_object_schema(self, object_name: str, profiles: list[str] = []) -> dict:
-        """Generate and embed JSON schema for an object with optional profiles."""
+        """Return a self-contained JSON Schema dictionary for an OCSF object.
+
+        :param object_name: OCSF object name, including its extension prefix if applicable.
+        :param profiles: Lower-case OCSF profile names to apply. Defaults to no profiles.
+        :raises ValueError: If the object name is not defined.
+        """
         return self._embed_objects(self.schema.get_object_schema(object_name, profiles))
 
     # --------------------------------------------------------------
